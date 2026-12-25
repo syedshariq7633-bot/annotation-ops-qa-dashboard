@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-test-and-simulate:
+    name: Lint, SQL/QA Tests & 500-Task Pipeline Build (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install package and dev dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Ruff lint check
+        run: ruff check src tests
+
+      - name: Ruff format check
+        run: ruff format --check src tests
+
+      - name: Run pytest QA & warehouse verification suite
+        env:
+          MPLBACKEND: Agg
+        run: pytest
+
+      - name: Run full 500-task simulation & export artifacts
+        if: matrix.python-version == '3.12'
+        env:
+          MPLBACKEND: Agg
+        run: python -m annot_ops.cli --tasks 500 --seed 42
+
+      - name: Upload Executive SLA Report, Charts & BI Exports
+        if: matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v4
+        with:
+          name: annotation-ops-qa-artifacts
+          path: |
+            reports/
+            exports/
+            dashboard/

@@ -1,0 +1,17 @@
+annotator_id,full_name,cohort,primary_domain,region,tasks_completed,avg_minutes_per_task,total_spend_usd,gold_tasks_seen,gold_pass_rate,week1_gold_pass_rate,week2_gold_pass_rate,peer_agreement_rate,qa_tier,cohens_kappa,wow_gold_delta
+ANN-01,Elena Vance,senior_specialist,applied_ai_rag,US-West,58,11.71,656.54,9,1.0,1.0,1.0,0.8276,TRUSTED,0.7664,0.0
+ANN-02,Priya Nair,senior_specialist,python_debugging,IN-BLR,70,10.68,648.06,13,0.9231,1.0,0.875,0.8,TRUSTED,0.7317,-0.125
+ANN-03,Dr. Omar Farooq,senior_specialist,clinical_safety,UK-LON,60,12.88,823.98,8,1.0,1.0,1.0,0.8,TRUSTED,0.712,0.0
+ANN-04,Hannah Lindqvist,senior_specialist,financial_compliance,EU-STO,56,12.05,674.75,11,0.8182,0.875,0.6667,0.7143,COACHING,0.6018,-0.2083
+ANN-05,Kenji Takahashi,senior_specialist,applied_ai_rag,AP-TYO,53,11.17,552.48,7,1.0,1.0,1.0,0.7925,TRUSTED,0.7128,0.0
+ANN-06,Sofia Morales,senior_specialist,python_debugging,US-East,56,10.12,519.62,10,1.0,1.0,1.0,0.8393,TRUSTED,0.7758,0.0
+ANN-07,Liam O'Connor,mid_tier,applied_ai_rag,UK-LON,51,9.87,318.69,8,0.875,1.0,0.6667,0.6863,COACHING,0.5472,-0.3333
+ANN-08,Aisha Siddiqui,mid_tier,python_debugging,IN-BLR,59,9.51,336.71,11,0.9091,0.8,1.0,0.6949,TRUSTED,0.5496,0.2
+ANN-09,Mateo Silva,mid_tier,clinical_safety,LATAM,60,10.24,409.62,9,0.8889,0.6667,1.0,0.7167,TRUSTED,0.6145,0.3333
+ANN-10,Chloe Dubois,mid_tier,financial_compliance,EU-PAR,65,9.83,447.04,10,0.9,0.8333,1.0,0.8,TRUSTED,0.7226,0.1667
+ANN-11,Daniel Park,mid_tier,applied_ai_rag,US-West,62,9.53,384.06,11,0.7273,1.0,0.5714,0.7258,COACHING,0.5955,-0.4286
+ANN-12,Jordan Blake,speed_gamer,clinical_safety,US-East,96,2.51,136.3,12,0.5,0.5714,0.4,0.4583,QUARANTINE,0.2747,-0.1714
+ANN-13,Tyler Brooks,speed_gamer,financial_compliance,US-East,85,3.06,147.36,12,0.4167,0.2,0.5714,0.5059,QUARANTINE,0.3267,0.3714
+ANN-14,Rico Alvarez,speed_gamer,applied_ai_rag,LATAM,71,3.34,126.4,9,0.8889,1.0,0.8,0.4789,QUARANTINE,0.2789,-0.2
+ANN-15,Nadia Kowalski,late_drift,clinical_safety,EU-WAW,51,11.73,438.78,3,1.0,1.0,1.0,0.6667,TRUSTED,0.5563,0.0
+ANN-16,Vikram Rao,late_drift,financial_compliance,IN-BLR,47,11.04,363.05,7,0.8571,1.0,0.5,0.6383,COACHING,0.5095,-0.5

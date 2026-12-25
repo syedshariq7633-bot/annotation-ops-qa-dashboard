@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Annotation Ops &amp; QA Control Tower — 500-Task Executive Dashboard</title>
+  <style>
+    :root {
+      --bg: #0b1120; --surface: #111827; --surface2: #1e293b; --border: #334155;
+      --text: #f1f5f9; --muted: #94a3b8; --blue: #38bdf8; --indigo: #818cf8;
+      --green: #34d399; --amber: #fbbf24; --red: #f87171;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: radial-gradient(circle at top right, #172554 0%, var(--bg) 48%);
+      color: var(--text); font-family: var(--font); line-height: 1.45;
+    }
+    header {
+      border-bottom: 1px solid var(--border); background: rgba(11,17,32,0.92);
+      position: sticky; top: 0; z-index: 20; backdrop-filter: blur(8px);
+    }
+    .wrap { max-width: 1280px; margin: 0 auto; padding: 18px 20px; }
+    .hdr { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .hdr h1 { margin: 0; font-size: 1.25rem; }
+    .hdr p { margin: 2px 0 0; font-size: 0.84rem; color: var(--muted); }
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    select {
+      background: var(--surface2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 10px; font-size: 0.84rem;
+    }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .kpi {
+      background: rgba(17,24,39,0.92); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;
+    }
+    .kpi .lbl { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 600; }
+    .kpi .val { font-size: 1.55rem; font-weight: 700; font-family: var(--mono); margin-top: 4px; }
+    .kpi .sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: 16px; margin-bottom: 18px; }
+    .card {
+      background: rgba(17,24,39,0.92); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; margin-bottom: 16px;
+    }
+    .card h2 { margin: 0 0 10px; font-size: 1.02rem; }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 0.72rem;
+      font-weight: 700; font-family: var(--mono); text-transform: uppercase;
+    }
+    .TRUSTED, .OK { background: rgba(52,211,153,0.16); color: var(--green); }
+    .COACHING, .MEDIUM { background: rgba(251,191,36,0.16); color: var(--amber); }
+    .QUARANTINE, .CRITICAL, .HIGH { background: rgba(248,113,113,0.18); color: var(--red); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { border-bottom: 1px solid var(--border); padding: 8px 8px; text-align: left; }
+    th { color: var(--muted); font-size: 0.74rem; text-transform: uppercase; }
+    .bar-track { background: #0f172a; border-radius: 6px; height: 8px; width: 100px; display: inline-block; overflow: hidden; vertical-align: middle; }
+    .bar-fill { height: 100%; border-radius: 6px; }
+    svg { width: 100%; height: auto; display: block; }
+    .alert-row {
+      border: 1px solid var(--border); border-left: 3px solid var(--red); border-radius: 8px;
+      padding: 10px 12px; margin-bottom: 10px; background: #0f172a;
+    }
+    .alert-row.HIGH { border-left-color: var(--amber); }
+    .alert-row.MEDIUM { border-left-color: var(--blue); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap hdr">
+      <div>
+        <h1>Annotation Ops &amp; QA Control Tower</h1>
+        <p>500-Task Multi-Annotator Pipeline · Cohen's Kappa (κ) · Gold-Set Honeypots · SLA &amp; Risk Governance</p>
+      </div>
+      <div class="controls">
+        <select id="domainFilter" onchange="renderAll()">
+          <option value="ALL">All Domains</option>
+        </select>
+        <select id="tierFilter" onchange="renderAll()">
+          <option value="ALL">All QA Tiers</option>
+          <option value="TRUSTED">TRUSTED</option>
+          <option value="COACHING">COACHING</option>
+          <option value="QUARANTINE">QUARANTINE</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="kpi-grid" id="kpiStrip"></section>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>Annotator Speed vs. Gold Honeypot Quality Matrix</h2>
+        <div id="scatterChart"></div>
+      </div>
+      <div class="card">
+        <h2>14-Day 500-Task Burn-Up &amp; SLA Compliance Trend</h2>
+        <div id="burnupChart"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Domain Inter-Annotator Agreement (Cohen's κ) &amp; SLA Matrix</h2>
+      <div style="overflow-x:auto;"><table id="domainTable"></table></div>
+    </div>
+
+    <div class="card">
+      <h2>Workforce QA Scorecard (Filterable by Domain &amp; QA Tier)</h2>
+      <div style="overflow-x:auto;"><table id="annotatorTable"></table></div>
+    </div>
+
+    <div class="card">
+      <h2>Executive Risk Register &amp; Quarantine Action Center</h2>
+      <div id="alertList"></div>
+    </div>
+  </main>
+
+  <script>
+    const DATA = {"kpis": {"total_tasks": 500, "total_primary_annotations": 1000, "gold_honeypot_tasks": 75, "gold_honeypot_evals": 150, "overall_cohens_kappa": 0.5637, "cohens_kappa_ci95": [0.5115, 0.6128], "post_quarantine_cohens_kappa": 0.7537, "kappa_lift_from_quarantine": 0.19, "raw_agreement_rate": 0.682, "overall_gold_pass_rate": 0.8333, "overall_sla_compliance_rate": 0.866, "sla_breached_tasks": 67, "turnaround_p50_hours": 7.97, "turnaround_p90_hours": 17.51, "turnaround_p95_hours": 21.95, "throughput_tasks_per_day": 35.7, "adjudication_escalation_rate": 0.318, "total_sprint_spend_usd": 8333.69, "adjudication_rework_spend_usd": 1350.26, "escalated_tasks_total_spend_usd": 3166.03, "avg_cost_per_task_usd": 16.67, "quarantined_annotators_count": 3, "coaching_annotators_count": 4, "trusted_annotators_count": 9}, "domains": [{"domain": "applied_ai_rag", "total_tasks": 128, "sla_met_count": 114, "sla_compliance_rate": 0.8906, "avg_turnaround_hours": 8.91, "raw_agreement_rate": 0.6797, "adjudication_rate": 0.3203, "quarantine_rate": 0.0156, "total_domain_cost_usd": 2067.56, "cost_per_task_usd": 16.15, "cohens_kappa": 0.5562, "post_quarantine_kappa": 0.7355, "gold_pass_rate": 0.8684}, {"domain": "clinical_safety", "total_tasks": 121, "sla_met_count": 105, "sla_compliance_rate": 0.8678, "avg_turnaround_hours": 9.22, "raw_agreement_rate": 0.6612, "adjudication_rate": 0.3388, "quarantine_rate": 0.0331, "total_domain_cost_usd": 2043.15, "cost_per_task_usd": 16.89, "cohens_kappa": 0.5403, "post_quarantine_kappa": 0.8101, "gold_pass_rate": 0.8}, {"domain": "financial_compliance", "total_tasks": 109, "sla_met_count": 85, "sla_compliance_rate": 0.7798, "avg_turnaround_hours": 10.55, "raw_agreement_rate": 0.6606, "adjudication_rate": 0.3394, "quarantine_rate": 0.055, "total_domain_cost_usd": 1841.31, "cost_per_task_usd": 16.89, "cohens_kappa": 0.5307, "post_quarantine_kappa": 0.7516, "gold_pass_rate": 0.7857}, {"domain": "python_debugging", "total_tasks": 142, "sla_met_count": 129, "sla_compliance_rate": 0.9085, "avg_turnaround_hours": 8.74, "raw_agreement_rate": 0.7183, "adjudication_rate": 0.2817, "quarantine_rate": 0.007, "total_domain_cost_usd": 2381.68, "cost_per_task_usd": 16.77, "cohens_kappa": 0.6099, "post_quarantine_kappa": 0.7219, "gold_pass_rate": 0.875}], "annotators": [{"annotator_id": "ANN-01", "full_name": "Elena Vance", "cohort": "senior_specialist", "primary_domain": "applied_ai_rag", "region": "US-West", "tasks_completed": 58, "avg_minutes_per_task": 11.71, "total_spend_usd": 656.54, "gold_tasks_seen": 9, "gold_pass_rate": 1.0, "week1_gold_pass_rate": 1.0, "week2_gold_pass_rate": 1.0, "peer_agreement_rate": 0.8276, "qa_tier": "TRUSTED", "cohens_kappa": 0.7664, "wow_gold_delta": 0.0}, {"annotator_id": "ANN-02", "full_name": "Priya Nair", "cohort": "senior_specialist", "primary_domain": "python_debugging", "region": "IN-BLR", "tasks_completed": 70, "avg_minutes_per_task": 10.68, "total_spend_usd": 648.06, "gold_tasks_seen": 13, "gold_pass_rate": 0.9231, "week1_gold_pass_rate": 1.0, "week2_gold_pass_rate": 0.875, "peer_agreement_rate": 0.8, "qa_tier": "TRUSTED", "cohens_kappa": 0.7317, "wow_gold_delta": -0.125}, {"annotator_id": "ANN-03", "full_name": "Dr. Omar Farooq", "cohort": "senior_specialist", "primary_domain": "clinical_safety", "region": "UK-LON", "tasks_completed": 60, "avg_minutes_per_task": 12.88, "total_spend_usd": 823.98, "gold_tasks_seen": 8, "gold_pass_rate": 1.0, "week1_gold_pass_rate": 1.0, "week2_gold_pass_rate": 1.0, "peer_agreement_rate": 0.8, "qa_tier": "TRUSTED", "cohens_kappa": 0.712, "wow_gold_delta": 0.0}, {"annotator_id": "ANN-04", "full_name": "Hannah Lindqvist", "cohort": "senior_specialist", "primary_domain": "financial_compliance", "region": "EU-STO", "tasks_completed": 56, "avg_minutes_per_task": 12.05, "total_spend_usd": 674.75, "gold_tasks_seen": 11, "gold_pass_rate": 0.8182, "week1_gold_pass_rate": 0.875, "week2_gold_pass_rate": 0.6667, "peer_agreement_rate": 0.7143, "qa_tier": "COACHING", "cohens_kappa": 0.6018, "wow_gold_delta": -0.2083}, {"annotator_id": "ANN-05", "full_name": "Kenji Takahashi", "cohort": "senior_specialist", "primary_domain": "applied_ai_rag", "region": "AP-TYO", "tasks_completed": 53, "avg_minutes_per_task": 11.17, "total_spend_usd": 552.48, "gold_tasks_seen": 7, "gold_pass_rate": 1.0, "week1_gold_pass_rate": 1.0, "week2_gold_pass_rate": 1.0, "peer_agreement_rate": 0.7925, "qa_tier": "TRUSTED", "cohens_kappa": 0.7128, "wow_gold_delta": 0.0}, {"annotator_id": "ANN-06", "full_name": "Sofia Morales", "cohort": "senior_specialist", "primary_domain": "python_debugging", "region": "US-East", "tasks_completed": 56, "avg_minutes_per_task": 10.12, "total_spend_usd": 519.62, "gold_tasks_seen": 10, "gold_pass_rate": 1.0, "week1_gold_pass_rate": 1.0, "week2_gold_pass_rate": 1.0, "peer_agreement_rate": 0.8393, "qa_tier": "TRUSTED", "cohens_kappa": 0.7758, "wow_gold_delta": 0.0}, {"annotator_id": "ANN-07", "full_name": "Liam O'Connor", "cohort": "mid_tier", "primary_domain": "applied_ai_rag", "region": "UK-LON", "tasks_completed": 51, "avg_minutes_per_task": 9.87, "total_spend_usd": 318.69, "gold_tasks_seen": 8, "gold_pass_rate": 0.875, "week1_gold_pass_rate": 1.0, "week2_gold_pass_rate": 0.6667, "peer_agreement_rate": 0.6863, "qa_tier": "COACHING", "cohens_kappa": 0.5472, "wow_gold_delta": -0.3333}, {"annotator_id": "ANN-08", "full_name": "Aisha Siddiqui", "cohort": "mid_tier", "primary_domain": "python_debugging", "region": "IN-BLR", "tasks_completed": 59, "avg_minutes_per_task": 9.51, "total_spend_usd": 336.71, "gold_tasks_seen": 11, "gold_pass_rate": 0.9091, "week1_gold_pass_rate": 0.8, "week2_gold_pass_rate": 1.0, "peer_agreement_rate": 0.6949, "qa_tier": "TRUSTED", "cohens_kappa": 0.5496, "wow_gold_delta": 0.2}, {"annotator_id": "ANN-09", "full_name": "Mateo Silva", "cohort": "mid_tier", "primary_domain": "clinical_safety", "region": "LATAM", "tasks_completed": 60, "avg_minutes_per_task": 10.24, "total_spend_usd": 409.62, "gold_tasks_seen": 9, "gold_pass_rate": 0.8889, "week1_gold_pass_rate": 0.6667, "week2_gold_pass_rate": 1.0, "peer_agreement_rate": 0.7167, "qa_tier": "TRUSTED", "cohens_kappa": 0.6145, "wow_gold_delta": 0.3333}, {"annotator_id": "ANN-10", "full_name": "Chloe Dubois", "cohort": "mid_tier", "primary_domain": "financial_compliance", "region": "EU-PAR", "tasks_completed": 65, "avg_minutes_per_task": 9.83, "total_spend_usd": 447.04, "gold_tasks_seen": 10, "gold_pass_rate": 0.9, "week1_gold_pass_rate": 0.8333, "week2_gold_pass_rate": 1.0, "peer_agreement_rate": 0.8, "qa_tier": "TRUSTED", "cohens_kappa": 0.7226, "wow_gold_delta": 0.1667}, {"annotator_id": "ANN-11", "full_name": "Daniel Park", "cohort": "mid_tier", "primary_domain": "applied_ai_rag", "region": "US-West", "tasks_completed": 62, "avg_minutes_per_task": 9.53, "total_spend_usd": 384.06, "gold_tasks_seen": 11, "gold_pass_rate": 0.7273, "week1_gold_pass_rate": 1.0, "week2_gold_pass_rate": 0.5714, "peer_agreement_rate": 0.7258, "qa_tier": "COACHING", "cohens_kappa": 0.5955, "wow_gold_delta": -0.4286}, {"annotator_id": "ANN-12", "full_name": "Jordan Blake", "cohort": "speed_gamer", "primary_domain": "clinical_safety", "region": "US-East", "tasks_completed": 96, "avg_minutes_per_task": 2.51, "total_spend_usd": 136.3, "gold_tasks_seen": 12, "gold_pass_rate": 0.5, "week1_gold_pass_rate": 0.5714, "week2_gold_pass_rate": 0.4, "peer_agreement_rate": 0.4583, "qa_tier": "QUARANTINE", "cohens_kappa": 0.2747, "wow_gold_delta": -0.1714}, {"annotator_id": "ANN-13", "full_name": "Tyler Brooks", "cohort": "speed_gamer", "primary_domain": "financial_compliance", "region": "US-East", "tasks_completed": 85, "avg_minutes_per_task": 3.06, "total_spend_usd": 147.36, "gold_tasks_seen": 12, "gold_pass_rate": 0.4167, "week1_gold_pass_rate": 0.2, "week2_gold_pass_rate": 0.5714, "peer_agreement_rate": 0.5059, "qa_tier": "QUARANTINE", "cohens_kappa": 0.3267, "wow_gold_delta": 0.3714}, {"annotator_id": "ANN-14", "full_name": "Rico Alvarez", "cohort": "speed_gamer", "primary_domain": "applied_ai_rag", "region": "LATAM", "tasks_completed": 71, "avg_minutes_per_task": 3.34, "total_spend_usd": 126.4, "gold_tasks_seen": 9, "gold_pass_rate": 0.8889, "week1_gold_pass_rate": 1.0, "week2_gold_pass_rate": 0.8, "peer_agreement_rate": 0.4789, "qa_tier": "QUARANTINE", "cohens_kappa": 0.2789, "wow_gold_delta": -0.2}, {"annotator_id": "ANN-15", "full_name": "Nadia Kowalski", "cohort": "late_drift", "primary_domain": "clinical_safety", "region": "EU-WAW", "tasks_completed": 51, "avg_minutes_per_task": 11.73, "total_spend_usd": 438.78, "gold_tasks_seen": 3, "gold_pass_rate": 1.0, "week1_gold_pass_rate": 1.0, "week2_gold_pass_rate": 1.0, "peer_agreement_rate": 0.6667, "qa_tier": "TRUSTED", "cohens_kappa": 0.5563, "wow_gold_delta": 0.0}, {"annotator_id": "ANN-16", "full_name": "Vikram Rao", "cohort": "late_drift", "primary_domain": "financial_compliance", "region": "IN-BLR", "tasks_completed": 47, "avg_minutes_per_task": 11.04, "total_spend_usd": 363.05, "gold_tasks_seen": 7, "gold_pass_rate": 0.8571, "week1_gold_pass_rate": 1.0, "week2_gold_pass_rate": 0.5, "peer_agreement_rate": 0.6383, "qa_tier": "COACHING", "cohens_kappa": 0.5095, "wow_gold_delta": -0.5}], "daily": [{"sprint_day": 1, "sprint_week": 1, "tasks_completed": 26, "cumulative_tasks": 26, "sla_met_tasks": 24, "sla_breached_tasks": 2, "sla_compliance_rate": 0.9231, "avg_turnaround_hours": 9.38, "rolling_3d_turnaround_hours": 9.38, "raw_agreement_rate": 0.7692, "gold_evals": 12, "daily_gold_pass_rate": 0.75, "daily_cost_usd": 422.25}, {"sprint_day": 2, "sprint_week": 1, "tasks_completed": 35, "cumulative_tasks": 61, "sla_met_tasks": 34, "sla_breached_tasks": 1, "sla_compliance_rate": 0.9714, "avg_turnaround_hours": 7.27, "rolling_3d_turnaround_hours": 8.32, "raw_agreement_rate": 0.8, "gold_evals": 6, "daily_gold_pass_rate": 0.8333, "daily_cost_usd": 559.48}, {"sprint_day": 3, "sprint_week": 1, "tasks_completed": 45, "cumulative_tasks": 106, "sla_met_tasks": 39, "sla_breached_tasks": 6, "sla_compliance_rate": 0.8667, "avg_turnaround_hours": 8.7, "rolling_3d_turnaround_hours": 8.45, "raw_agreement_rate": 0.6889, "gold_evals": 14, "daily_gold_pass_rate": 0.7857, "daily_cost_usd": 760.99}, {"sprint_day": 4, "sprint_week": 1, "tasks_completed": 29, "cumulative_tasks": 135, "sla_met_tasks": 26, "sla_breached_tasks": 3, "sla_compliance_rate": 0.8966, "avg_turnaround_hours": 9.52, "rolling_3d_turnaround_hours": 8.5, "raw_agreement_rate": 0.6897, "gold_evals": 8, "daily_gold_pass_rate": 1.0, "daily_cost_usd": 500.78}, {"sprint_day": 5, "sprint_week": 1, "tasks_completed": 40, "cumulative_tasks": 175, "sla_met_tasks": 38, "sla_breached_tasks": 2, "sla_compliance_rate": 0.95, "avg_turnaround_hours": 7.95, "rolling_3d_turnaround_hours": 8.72, "raw_agreement_rate": 0.775, "gold_evals": 12, "daily_gold_pass_rate": 0.8333, "daily_cost_usd": 631.22}, {"sprint_day": 6, "sprint_week": 1, "tasks_completed": 25, "cumulative_tasks": 200, "sla_met_tasks": 23, "sla_breached_tasks": 2, "sla_compliance_rate": 0.92, "avg_turnaround_hours": 7.66, "rolling_3d_turnaround_hours": 8.38, "raw_agreement_rate": 0.8, "gold_evals": 10, "daily_gold_pass_rate": 0.9, "daily_cost_usd": 420.89}, {"sprint_day": 7, "sprint_week": 1, "tasks_completed": 31, "cumulative_tasks": 231, "sla_met_tasks": 29, "sla_breached_tasks": 2, "sla_compliance_rate": 0.9355, "avg_turnaround_hours": 8.48, "rolling_3d_turnaround_hours": 8.03, "raw_agreement_rate": 0.7097, "gold_evals": 12, "daily_gold_pass_rate": 0.9167, "daily_cost_usd": 484.62}, {"sprint_day": 8, "sprint_week": 2, "tasks_completed": 35, "cumulative_tasks": 266, "sla_met_tasks": 27, "sla_breached_tasks": 8, "sla_compliance_rate": 0.7714, "avg_turnaround_hours": 10.8, "rolling_3d_turnaround_hours": 8.98, "raw_agreement_rate": 0.6, "gold_evals": 6, "daily_gold_pass_rate": 0.8333, "daily_cost_usd": 602.39}, {"sprint_day": 9, "sprint_week": 2, "tasks_completed": 42, "cumulative_tasks": 308, "sla_met_tasks": 35, "sla_breached_tasks": 7, "sla_compliance_rate": 0.8333, "avg_turnaround_hours": 8.65, "rolling_3d_turnaround_hours": 9.31, "raw_agreement_rate": 0.7857, "gold_evals": 12, "daily_gold_pass_rate": 1.0, "daily_cost_usd": 689.3}, {"sprint_day": 10, "sprint_week": 2, "tasks_completed": 52, "cumulative_tasks": 360, "sla_met_tasks": 40, "sla_breached_tasks": 12, "sla_compliance_rate": 0.7692, "avg_turnaround_hours": 10.77, "rolling_3d_turnaround_hours": 10.07, "raw_agreement_rate": 0.5192, "gold_evals": 22, "daily_gold_pass_rate": 0.6818, "daily_cost_usd": 927.4}, {"sprint_day": 11, "sprint_week": 2, "tasks_completed": 47, "cumulative_tasks": 407, "sla_met_tasks": 39, "sla_breached_tasks": 8, "sla_compliance_rate": 0.8298, "avg_turnaround_hours": 11.27, "rolling_3d_turnaround_hours": 10.23, "raw_agreement_rate": 0.5106, "gold_evals": 8, "daily_gold_pass_rate": 0.875, "daily_cost_usd": 879.01}, {"sprint_day": 12, "sprint_week": 2, "tasks_completed": 38, "cumulative_tasks": 445, "sla_met_tasks": 33, "sla_breached_tasks": 5, "sla_compliance_rate": 0.8684, "avg_turnaround_hours": 9.43, "rolling_3d_turnaround_hours": 10.49, "raw_agreement_rate": 0.6316, "gold_evals": 12, "daily_gold_pass_rate": 0.9167, "daily_cost_usd": 633.63}, {"sprint_day": 13, "sprint_week": 2, "tasks_completed": 32, "cumulative_tasks": 477, "sla_met_tasks": 25, "sla_breached_tasks": 7, "sla_compliance_rate": 0.7813, "avg_turnaround_hours": 9.63, "rolling_3d_turnaround_hours": 10.11, "raw_agreement_rate": 0.75, "gold_evals": 12, "daily_gold_pass_rate": 0.75, "daily_cost_usd": 455.23}, {"sprint_day": 14, "sprint_week": 2, "tasks_completed": 23, "cumulative_tasks": 500, "sla_met_tasks": 21, "sla_breached_tasks": 2, "sla_compliance_rate": 0.913, "avg_turnaround_hours": 9.16, "rolling_3d_turnaround_hours": 9.41, "raw_agreement_rate": 0.6957, "gold_evals": 4, "daily_gold_pass_rate": 0.75, "daily_cost_usd": 366.51}], "priority": [{"priority": "P0_critical", "total_tasks": 100, "breached_tasks": 16, "sla_compliance_rate": 0.84, "avg_turnaround_hours": 2.63}, {"priority": "P1_high", "total_tasks": 182, "breached_tasks": 29, "sla_compliance_rate": 0.8407, "avg_turnaround_hours": 7.97}, {"priority": "P2_standard", "total_tasks": 218, "breached_tasks": 22, "sla_compliance_rate": 0.8991, "avg_turnaround_hours": 13.45}], "alerts": [{"alert_id": "RISK-001", "severity": "CRITICAL", "category": "speed_gaming_quarantine", "entity_id": "ANN-12", "summary": "Jordan Blake (ANN-12, clinical_safety) flagged for speed-gaming: 2.5 min/task with 50.0% gold pass rate and \u03ba=0.27 across 96 tasks.", "recommended_action": "Immediately suspend queue access for ANN-12, quarantine 96 touched tasks for Tier-2 audit, and withhold bonus payout pending QA review.", "created_at": "2026-12-25T13:22:41.798346+00:00"}, {"alert_id": "RISK-002", "severity": "CRITICAL", "category": "speed_gaming_quarantine", "entity_id": "ANN-13", "summary": "Tyler Brooks (ANN-13, financial_compliance) flagged for speed-gaming: 3.1 min/task with 41.7% gold pass rate and \u03ba=0.33 across 85 tasks.", "recommended_action": "Immediately suspend queue access for ANN-13, quarantine 85 touched tasks for Tier-2 audit, and withhold bonus payout pending QA review.", "created_at": "2026-12-25T13:22:41.798346+00:00"}, {"alert_id": "RISK-003", "severity": "CRITICAL", "category": "speed_gaming_quarantine", "entity_id": "ANN-14", "summary": "Rico Alvarez (ANN-14, applied_ai_rag) flagged for speed-gaming: 3.3 min/task with 88.9% gold pass rate and \u03ba=0.28 across 71 tasks.", "recommended_action": "Immediately suspend queue access for ANN-14, quarantine 71 touched tasks for Tier-2 audit, and withhold bonus payout pending QA review.", "created_at": "2026-12-25T13:22:41.798346+00:00"}, {"alert_id": "RISK-004", "severity": "HIGH", "category": "quality_drift", "entity_id": "ANN-04", "summary": "Hannah Lindqvist (ANN-04, financial_compliance) experienced a 20.8pp Week-2 gold pass drop (87.5% \u2192 66.7%).", "recommended_action": "Route ANN-04 to a 30-min rubric calibration refresher and cap daily shift load before returning to P0/P1 queues.", "created_at": "2026-12-25T13:22:41.798346+00:00"}, {"alert_id": "RISK-005", "severity": "HIGH", "category": "quality_drift", "entity_id": "ANN-07", "summary": "Liam O'Connor (ANN-07, applied_ai_rag) experienced a 33.3pp Week-2 gold pass drop (100.0% \u2192 66.7%).", "recommended_action": "Route ANN-07 to a 30-min rubric calibration refresher and cap daily shift load before returning to P0/P1 queues.", "created_at": "2026-12-25T13:22:41.798346+00:00"}, {"alert_id": "RISK-006", "severity": "HIGH", "category": "quality_drift", "entity_id": "ANN-11", "summary": "Daniel Park (ANN-11, applied_ai_rag) experienced a 42.9pp Week-2 gold pass drop (100.0% \u2192 57.1%).", "recommended_action": "Route ANN-11 to a 30-min rubric calibration refresher and cap daily shift load before returning to P0/P1 queues.", "created_at": "2026-12-25T13:22:41.798346+00:00"}, {"alert_id": "RISK-007", "severity": "HIGH", "category": "quality_drift", "entity_id": "ANN-16", "summary": "Vikram Rao (ANN-16, financial_compliance) experienced a 50.0pp Week-2 gold pass drop (100.0% \u2192 50.0%).", "recommended_action": "Route ANN-16 to a 30-min rubric calibration refresher and cap daily shift load before returning to P0/P1 queues.", "created_at": "2026-12-25T13:22:41.798346+00:00"}, {"alert_id": "RISK-008", "severity": "HIGH", "category": "domain_sla_or_iaa_risk", "entity_id": "applied_ai_rag", "summary": "Domain `applied_ai_rag` shows 89.1% SLA compliance and raw \u03ba=0.56 (improves to \u03ba=0.74 after quarantining speed-gamers).", "recommended_action": "Reallocate 1 senior reviewer to `applied_ai_rag` P0/P1 backlog and enforce domain-specialist routing gates.", "created_at": "2026-12-25T13:22:41.798346+00:00"}, {"alert_id": "RISK-009", "severity": "HIGH", "category": "domain_sla_or_iaa_risk", "entity_id": "clinical_safety", "summary": "Domain `clinical_safety` shows 86.8% SLA compliance and raw \u03ba=0.54 (improves to \u03ba=0.81 after quarantining speed-gamers).", "recommended_action": "Reallocate 1 senior reviewer to `clinical_safety` P0/P1 backlog and enforce domain-specialist routing gates.", "created_at": "2026-12-25T13:22:41.798346+00:00"}, {"alert_id": "RISK-010", "severity": "HIGH", "category": "domain_sla_or_iaa_risk", "entity_id": "financial_compliance", "summary": "Domain `financial_compliance` shows 78.0% SLA compliance and raw \u03ba=0.53 (improves to \u03ba=0.75 after quarantining speed-gamers).", "recommended_action": "Reallocate 1 senior reviewer to `financial_compliance` P0/P1 backlog and enforce domain-specialist routing gates.", "created_at": "2026-12-25T13:22:41.798346+00:00"}, {"alert_id": "RISK-011", "severity": "MEDIUM", "category": "domain_sla_or_iaa_risk", "entity_id": "python_debugging", "summary": "Domain `python_debugging` shows 90.8% SLA compliance and raw \u03ba=0.61 (improves to \u03ba=0.72 after quarantining speed-gamers).", "recommended_action": "Reallocate 1 senior reviewer to `python_debugging` P0/P1 backlog and enforce domain-specialist routing gates.", "created_at": "2026-12-25T13:22:41.798346+00:00"}]};
+
+    function initFilters() {
+      const domSel = document.getElementById('domainFilter');
+      DATA.domains.forEach(d => {
+        const opt = document.createElement('option');
+        opt.value = d.domain; opt.textContent = d.domain;
+        domSel.appendChild(opt);
+      });
+    }
+
+    function renderKpis() {
+      const k = DATA.kpis;
+      const cards = [
+        ['Total Tasks (Dual-Labeled)', k.total_tasks, `${k.total_primary_annotations} primary annotations · ${k.throughput_tasks_per_day}/day`, 'var(--blue)'],
+        ["Overall Cohen's κ", k.overall_cohens_kappa.toFixed(3), `Clean Post-Quarantine: ${k.post_quarantine_cohens_kappa.toFixed(3)} (+${k.kappa_lift_from_quarantine.toFixed(3)})`, 'var(--green)'],
+        ['Gold Honeypot Pass Rate', (k.overall_gold_pass_rate*100).toFixed(1)+'%', `${k.gold_honeypot_evals} hidden honeypot checks`, k.overall_gold_pass_rate>=0.85?'var(--green)':'var(--amber)'],
+        ['SLA Compliance', (k.overall_sla_compliance_rate*100).toFixed(1)+'%', `${k.sla_breached_tasks} breached · P50 ${k.turnaround_p50_hours}h / P90 ${k.turnaround_p90_hours}h`, k.overall_sla_compliance_rate>=0.9?'var(--green)':'var(--amber)'],
+        ['Quarantined Annotators', k.quarantined_annotators_count, `${k.coaching_annotators_count} Coaching · ${k.trusted_annotators_count} Trusted`, 'var(--red)'],
+        ['Sprint Spend & Cost/Task', '$'+k.total_sprint_spend_usd.toLocaleString(), `$${k.avg_cost_per_task_usd.toFixed(2)}/task · $${k.adjudication_rework_spend_usd.toFixed(0)} rework`, 'var(--indigo)']
+      ];
+      document.getElementById('kpiStrip').innerHTML = cards.map(([l,v,s,c]) => `
+        <div class="kpi">
+          <div class="lbl">${l}</div>
+          <div class="val" style="color:${c}">${v}</div>
+          <div class="sub">${s}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderScatter(rows) {
+      const W=520, H=260, pad=38;
+      const xScale = m => pad + ((Math.min(Math.max(m,1),14)-1)/13)*(W-2*pad);
+      const yScale = p => H-pad - ((Math.min(Math.max(p,40),102)-40)/62)*(H-2*pad);
+      const colors = {TRUSTED:'#34d399', COACHING:'#fbbf24', QUARANTINE:'#f87171'};
+      const qx = xScale(4.2), qy = yScale(78);
+      let dots = rows.map(r => {
+        const cx = xScale(r.avg_minutes_per_task).toFixed(1);
+        const cy = yScale(r.gold_pass_rate*100).toFixed(1);
+        const rad = Math.max(5, Math.min(11, r.tasks_completed/10)).toFixed(1);
+        return `<circle cx="${cx}" cy="${cy}" r="${rad}" fill="${colors[r.qa_tier]}" stroke="#f8fafc" stroke-width="1"><title>${r.annotator_id} ${r.full_name}: ${r.avg_minutes_per_task}m, Gold ${(r.gold_pass_rate*100).toFixed(1)}%, κ=${r.cohens_kappa}</title></circle>
+                <text x="${Number(cx)+7}" y="${Number(cy)+3}" fill="#cbd5e1" font-size="9">${r.annotator_id}</text>`;
+      }).join('');
+      document.getElementById('scatterChart').innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}">
+          <rect x="${pad}" y="${qy}" width="${qx-pad}" height="${H-pad-qy}" fill="rgba(248,113,113,0.14)" />
+          <text x="${(pad+qx)/2}" y="${H-pad-10}" fill="#f87171" font-size="9" text-anchor="middle">Speed-Gaming Zone</text>
+          <line x1="${pad}" y1="${H-pad}" x2="${W-pad}" y2="${H-pad}" stroke="#334155"/>
+          <line x1="${pad}" y1="${pad}" x2="${pad}" y2="${H-pad}" stroke="#334155"/>
+          <line x1="${pad}" y1="${yScale(85)}" x2="${W-pad}" y2="${yScale(85)}" stroke="#34d399" stroke-dasharray="4 4"/>
+          <text x="${W/2}" y="${H-8}" fill="#94a3b8" font-size="10" text-anchor="middle">Avg Active Minutes / Task</text>
+          <text x="12" y="${H/2}" fill="#94a3b8" font-size="10" transform="rotate(-90 12 ${H/2})" text-anchor="middle">Gold Pass (%)</text>
+          ${dots}
+        </svg>`;
+    }
+
+    function renderBurnup() {
+      const W=520, H=260, pad=38;
+      const d = DATA.daily;
+      const maxCum = Math.max(...d.map(x => x.cumulative_tasks), 500);
+      const xS = i => pad + (i/(d.length-1))*(W-2*pad);
+      const yCum = v => H-pad - (v/maxCum)*(H-2*pad);
+      const ySla = v => H-pad - ((v*100 - 50)/55)*(H-2*pad);
+      const cumPts = d.map((x,i) => `${xS(i).toFixed(1)},${yCum(x.cumulative_tasks).toFixed(1)}`).join(' ');
+      const slaPts = d.map((x,i) => `${xS(i).toFixed(1)},${ySla(x.sla_compliance_rate).toFixed(1)}`).join(' ');
+      const bars = d.map((x,i) => {
+        const bh = (x.tasks_completed/65)*(H-2*pad);
+        return `<rect x="${(xS(i)-8).toFixed(1)}" y="${(H-pad-bh).toFixed(1)}" width="16" height="${bh.toFixed(1)}" fill="rgba(56,189,248,0.28)" rx="3"/>`;
+      }).join('');
+      document.getElementById('burnupChart').innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}">
+          ${bars}
+          <polyline fill="none" stroke="#34d399" stroke-width="2.5" points="${cumPts}" />
+          <polyline fill="none" stroke="#fbbf24" stroke-width="2" stroke-dasharray="4 3" points="${slaPts}" />
+          <line x1="${pad}" y1="${H-pad}" x2="${W-pad}" y2="${H-pad}" stroke="#334155"/>
+          <text x="${W/2}" y="${H-8}" fill="#94a3b8" font-size="10" text-anchor="middle">Sprint Day (1–14) · Green: Cumulative Burn-Up · Amber: Daily SLA %</text>
+        </svg>`;
+    }
+
+    function renderAll() {
+      const dom = document.getElementById('domainFilter').value;
+      const tier = document.getElementById('tierFilter').value;
+      const filtDom = DATA.domains.filter(d => dom==='ALL' || d.domain===dom);
+      const filtAnn = DATA.annotators.filter(a => (dom==='ALL' || a.primary_domain===dom) && (tier==='ALL' || a.qa_tier===tier));
+
+      renderKpis();
+      renderScatter(filtAnn);
+      renderBurnup();
+
+      document.getElementById('domainTable').innerHTML = `
+        <thead><tr><th>Domain</th><th>Tasks</th><th>Raw κ</th><th>Post-Quarantine κ</th><th>Gold Pass</th><th>SLA Compliance</th><th>Adjudication %</th><th>Cost/Task</th></tr></thead>
+        <tbody>${filtDom.map(d => `
+          <tr>
+            <td><code>${d.domain}</code></td><td>${d.total_tasks}</td>
+            <td>${d.cohens_kappa.toFixed(3)}</td><td><strong style="color:var(--green)">${d.post_quarantine_kappa.toFixed(3)}</strong></td>
+            <td>${(d.gold_pass_rate*100).toFixed(1)}%</td>
+            <td>${(d.sla_compliance_rate*100).toFixed(1)}%</td>
+            <td>${(d.adjudication_rate*100).toFixed(1)}%</td><td>$${d.cost_per_task_usd.toFixed(2)}</td>
+          </tr>`).join('')}</tbody>`;
+
+      document.getElementById('annotatorTable').innerHTML = `
+        <thead><tr><th>Annotator</th><th>Domain</th><th>Tasks</th><th>Avg Min</th><th>Gold Pass</th><th>W1 → W2</th><th>Cohen's κ</th><th>QA Tier</th></tr></thead>
+        <tbody>${filtAnn.map(a => `
+          <tr>
+            <td><code>${a.annotator_id}</code> ${a.full_name}</td><td><code>${a.primary_domain}</code></td>
+            <td>${a.tasks_completed}</td><td>${a.avg_minutes_per_task.toFixed(1)}m</td>
+            <td>${(a.gold_pass_rate*100).toFixed(1)}%</td>
+            <td>${(a.week1_gold_pass_rate*100).toFixed(0)}% → ${(a.week2_gold_pass_rate*100).toFixed(0)}%</td>
+            <td>${a.cohens_kappa.toFixed(3)}</td><td><span class="badge ${a.qa_tier}">${a.qa_tier}</span></td>
+          </tr>`).join('')}</tbody>`;
+
+      document.getElementById('alertList').innerHTML = DATA.alerts.map(al => `
+        <div class="alert-row ${al.severity}">
+          <div><span class="badge ${al.severity}">${al.severity}</span> <code>${al.alert_id}</code> · <strong>${al.entity_id}</strong></div>
+          <div style="margin-top:4px;">${al.summary}</div>
+          <div style="margin-top:4px; color:var(--blue); font-size:0.82rem;"><strong>Action:</strong> ${al.recommended_action}</div>
+        </div>
+      `).join('');
+    }
+
+    initFilters();
+    renderAll();
+  </script>
+</body>
+</html>

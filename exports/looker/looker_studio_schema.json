@@ -1,0 +1,82 @@
+{
+  "dashboard_name": "Annotation Ops & QA Executive Control Tower",
+  "recommended_connector": "Google Sheets (import annotation_ops_qa_workbook.xlsx) OR PostgreSQL / BigQuery",
+  "data_sources": [
+    {
+      "name": "Tasks_Fact",
+      "file": "exports/sheets/tasks_fact.csv",
+      "primary_key": "task_id",
+      "dimensions": [
+        "sprint_day",
+        "sprint_week",
+        "domain",
+        "priority",
+        "final_status"
+      ],
+      "metrics": [
+        "turnaround_hours",
+        "total_task_cost_usd",
+        "sla_breached",
+        "raw_agreed"
+      ]
+    },
+    {
+      "name": "Annotator_Scorecards",
+      "file": "exports/sheets/annotator_scorecards.csv",
+      "primary_key": "annotator_id",
+      "dimensions": [
+        "annotator_id",
+        "full_name",
+        "primary_domain",
+        "region",
+        "qa_tier"
+      ],
+      "metrics": [
+        "tasks_completed",
+        "avg_minutes_per_task",
+        "gold_pass_rate",
+        "week1_gold_pass_rate",
+        "week2_gold_pass_rate",
+        "cohens_kappa"
+      ]
+    },
+    {
+      "name": "Daily_Velocity",
+      "file": "exports/sheets/daily_velocity.csv",
+      "primary_key": "sprint_day",
+      "dimensions": [
+        "sprint_day",
+        "sprint_week"
+      ],
+      "metrics": [
+        "tasks_completed",
+        "cumulative_tasks",
+        "sla_compliance_rate",
+        "rolling_3d_turnaround_hours",
+        "daily_gold_pass_rate"
+      ]
+    }
+  ],
+  "calculated_fields": [
+    {
+      "name": "SLA Compliance %",
+      "formula": "1 - (SUM(sla_breached) / COUNT_DISTINCT(task_id))",
+      "format": "PERCENT"
+    },
+    {
+      "name": "Adjudication Escalation Rate",
+      "formula": "SUM(CASE WHEN adjudication_count > 0 THEN 1 ELSE 0 END) / COUNT_DISTINCT(task_id)",
+      "format": "PERCENT"
+    },
+    {
+      "name": "Speed-Gaming Risk Flag",
+      "formula": "CASE WHEN avg_minutes_per_task < 4.0 AND gold_pass_rate < 0.75 THEN 'QUARANTINE' ELSE 'OK' END",
+      "format": "TEXT"
+    },
+    {
+      "name": "WoW Gold Quality Drift",
+      "formula": "week2_gold_pass_rate - week1_gold_pass_rate",
+      "format": "PERCENT"
+    }
+  ]
+}

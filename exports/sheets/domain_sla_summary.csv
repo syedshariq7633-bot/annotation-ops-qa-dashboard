@@ -1,0 +1,5 @@
+domain,total_tasks,sla_met_count,sla_compliance_rate,avg_turnaround_hours,raw_agreement_rate,adjudication_rate,quarantine_rate,total_domain_cost_usd,cost_per_task_usd,cohens_kappa,post_quarantine_kappa,gold_pass_rate
+applied_ai_rag,128,114,0.8906,8.91,0.6797,0.3203,0.0156,2067.56,16.15,0.5562,0.7355,0.8684
+clinical_safety,121,105,0.8678,9.22,0.6612,0.3388,0.0331,2043.15,16.89,0.5403,0.8101,0.8
+financial_compliance,109,85,0.7798,10.55,0.6606,0.3394,0.055,1841.31,16.89,0.5307,0.7516,0.7857
+python_debugging,142,129,0.9085,8.74,0.7183,0.2817,0.007,2381.68,16.77,0.6099,0.7219,0.875
